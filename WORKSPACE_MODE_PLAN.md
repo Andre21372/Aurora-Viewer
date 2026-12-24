@@ -68,3 +68,18 @@ this milestone.
 The first milestone is an incremental foundation, not a complete new skin.
 Rust compilation, full workspace tests, demo screenshots and human validation
 are pending until a configured build environment is available.
+
+## Branch-local validation
+
+The downstream branch has its own `.github/workflows/classic-workspace-validation.yml`
+workflow, separate from the upstream CI and limited to pushes to
+`feature/firestorm-ui` in this fork. It runs on a GitHub-hosted Windows runner,
+with read-only repository access, and uses the pinned Rust toolchain. It
+runs formatting, workspace Clippy, the focused workspace switches test and
+the complete workspace test suite. It neither releases nor deploys nor
+changes the default branch.
+
+The fork must have Actions enabled for the workflow to run. Inspect the
+actual workflow run and its logs before recording any test as successful.
+A green run still requires offline demo screenshots and human validation
+before a pull request.

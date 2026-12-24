@@ -1,0 +1,50 @@
+name: Classic workspace validation
+
+# Branch-local checks for the downstream workspace, independent of upstream CI.
+# No release or deployment, repository writes, secrets or self-hosted runners.
+on:
+  push:
+    branches:
+      - feature/firestorm-ui
+
+permissions:
+  contents: read
+
+concurrency:
+  group: classic-workspace-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  validation:
+    if: github.repository == 'Andre21372/Aurora-Viewer'
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout the feature branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Install the pinned Rust toolchain
+        run: |
+          rustup toolchain install --profile minimal --no-self-update
+          rustup component add rustfmt clippy
+          rustc --version
+          cargo --version
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Lint the complete workspace
+        run: cargo clippy --profile ci --workspace --all-targets --locked -- -D warnings
+
+      - name: Test workspace-only layout switching
+        run: cargo test --profile ci --workspace --locked workspace_presets_change_only_workspace_fields
+
+      - name: Run all workspace regression tests
+        run: cargo test --profile ci --workspace --locked
