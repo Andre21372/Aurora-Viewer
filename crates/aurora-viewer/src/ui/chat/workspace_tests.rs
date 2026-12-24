@@ -3879,3 +3879,42 @@ fn a_conversation_that_loses_room_as_a_line_comes_keeps_its_place() {
         }
     }
 }
+
+#[test]
+fn classic_workspace_opens_new_chats_in_tabs_and_keeps_detached_windows() {
+    use crate::settings::Settings;
+    use crate::ui::{skin::Layout, toolbar::presets::Preset};
+
+    let mut settings = Settings {
+        conversations_own_windows: true,
+        show_contacts_tab: false,
+        ..Default::default()
+    };
+    Preset::ClassicWorkspace.apply(&mut settings, &Layout::default());
+    assert_eq!(settings.chat_style, ChatStyle::Legacy);
+
+    for size in [egui::vec2(700.0, 440.0), egui::vec2(960.0, 560.0)] {
+        let mut h = Harness::new(settings.chat_style);
+        h.st.own_windows = settings.conversations_own_windows;
+        h.show_contacts = settings.show_contacts_tab;
+        crate::ui::widgets::place_floater(&h.frames.ctx, "conversations", egui::pos2(20.0, 20.0), size);
+        h.st.popped.pop_out(Some(BOB), false, false, false);
+        h.st.draft_mut(Some(BOB)).push_str("unsent draft");
+        h.world.focus_conversation(JANE, true);
+        let texts = h.settle();
+        assert!(h.open);
+        assert_eq!(h.st.selected, Some(JANE));
+        assert!(!h.st.popped.contains(Some(JANE)));
+        assert!(h.st.popped.contains(Some(BOB)));
+        assert_eq!(h.st.draft_mut(Some(BOB)), "unsent draft");
+        assert!(shown(&texts, aurora_i18n::tr!("common-contacts")));
+
+        // A user can still opt back into separate windows.
+        h.st.own_windows = true;
+        h.world.focus_conversation(JANE, true);
+        h.settle();
+        assert!(h.st.popped.contains(Some(JANE)));
+        assert!(h.st.popped.contains(Some(BOB)));
+        assert_eq!(h.st.draft_mut(Some(BOB)), "unsent draft");
+    }
+}

@@ -114,6 +114,11 @@ impl Preset {
         let look = if self.uses_islands() { Look::Aurora } else { Look::Legacy };
         if self == Self::ClassicWorkspace {
             set_workspace(settings, look);
+            // Firestorm's tabbed FSChatWindow and Alchemy's IM container:
+            // open new conversations together, without redocking windows
+            // the user has already detached or changing chat contents.
+            settings.conversations_own_windows = false;
+            settings.show_contacts_tab = true;
         } else {
             set_look(settings, look);
         }
@@ -178,6 +183,8 @@ mod tests {
                 language: "ja".into(),
                 chat_thumbnails: ChatThumbnails::Off,
                 show_bug_report: false,
+                conversations_own_windows: true,
+                show_contacts_tab: false,
                 ..Default::default()
             };
             assert!(preset.apply(&mut settings, &Layout::default()));
@@ -196,9 +203,13 @@ mod tests {
             if preset == Preset::ClassicWorkspace {
                 assert_eq!(settings.chat_thumbnails, ChatThumbnails::Off);
                 assert!(!settings.show_bug_report);
+                assert!(!settings.conversations_own_windows);
+                assert!(settings.show_contacts_tab);
             } else {
                 assert_eq!(settings.chat_thumbnails, ChatThumbnails::TopRight);
                 assert!(settings.show_bug_report);
+                assert!(settings.conversations_own_windows);
+                assert!(!settings.show_contacts_tab);
             }
             let toolbar = settings.toolbar.as_ref().expect("preset layout");
             // every interface reaches the others through its Interfaces block
@@ -330,6 +341,8 @@ mod tests {
             chat_show_usernames: true,
             chat_thumbnails: ChatThumbnails::Off,
             show_bug_report: false,
+            send_typing_state: false,
+            nearby_chat_window: crate::settings::NearbyChatWindow::Detached,
             toolbar: Some(ToolbarSettings {
                 locked: true,
                 ..Default::default()
@@ -337,12 +350,16 @@ mod tests {
             ..Default::default()
         };
         settings.water_effects.enabled = true;
+        settings.contacts.torn_off = true;
         let preset = Preset::ClassicWorkspace;
         assert!(preset.apply(&mut settings, &skin));
         assert!(settings.classic_bars && settings.classic_inventory && settings.classic_controls);
         assert!(settings.predict_own_motion && settings.colored_sky_ambient && settings.synchronize_animations);
         assert!(settings.water_effects.enabled && settings.chat_show_usernames);
         assert!(!settings.show_bug_report);
+        assert!(!settings.send_typing_state);
+        assert!(settings.contacts.torn_off);
+        assert_eq!(settings.nearby_chat_window, crate::settings::NearbyChatWindow::Detached);
         assert_eq!(settings.chat_thumbnails, ChatThumbnails::Off);
         assert_eq!(settings.language, "ja");
         assert_eq!(settings.draw_distance, 222.0);

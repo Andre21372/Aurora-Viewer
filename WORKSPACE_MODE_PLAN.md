@@ -163,10 +163,11 @@ preview, but new features are not required to translate to Dutch yet.
 No changes are made to inventory/notecard import or export, account storage,
 or the grid. The interface uses the existing profile chooser and its undo.
 
-The earlier workspace-only switch has passed formatting and Clippy on the
-Windows runner. Its focused and full tests must still pass; the new
-profile requires a fresh complete CI run, plus visual checks in offline
-demo mode at narrow and wide sizes before human validation.
+The earlier workspace-only switch has passed formatting, Clippy and its
+focused test on the Windows runner. The full regression run is still
+required. Each new profile revision requires a fresh complete CI run, plus
+visual checks in offline demo mode at narrow and wide sizes before human
+validation.
 
 ### Native menu priorities
 
@@ -185,3 +186,24 @@ language test now covers 60 existing labels across all 17 language variants
 (including inherited regional English); no catalogue edits or additional
 Dutch preview translations are required. The Windows CI and offline visual
 validation are still required.
+
+### Tabbed conversations
+
+Selecting Classic Workspace now enables Aurora's existing tabbed
+Conversations window for new IMs and groups and turns on its Contacts tab
+when docked. This follows Firestorm's default tabbed FSChatWindow and
+Contacts placement (latest commit f29f59e), and Alchemy's native IM container
+(project release 666ef7bf-Quantum), using only Aurora's existing controls.
+Already detached conversations and Contacts, nearby-chat placement, drafts,
+message contents, and chat privacy and network preferences are not changed.
+Users can still opt back into individual windows or hide Contacts through
+Preferences > Chat. The four original presets and the standalone workspace
+switch keep the user's conversation-layout choices.
+
+The interface editor's existing load history now records both of these
+presentation-only choices, respecting subsequent manual changes. Tests
+cover all five presets, undo and redo with non-default values, and real
+headless chat frames at two window sizes, including preservation of an
+already detached conversation and its unsent draft. Existing Chat options
+labels and hints extend the bundled language test to 64 messages (1,088
+language/message combinations); Dutch preview translations remain deferred.

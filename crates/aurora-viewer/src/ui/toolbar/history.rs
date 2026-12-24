@@ -80,7 +80,8 @@ pub(crate) struct Load {
 /// Every preference an interface loaded writes besides the bars:
 /// `options::set_look` (Preferences › Aurora's looks, through
 /// `Preset::apply`), the chosen interface, the bug button and the
-/// conversations' thumbnails (`Preset::apply`), the bars' base
+/// conversations' thumbnails and Classic Workspace's conversation layout
+/// (`Preset::apply`), the bars' base
 /// (`profile::apply`) and the bars kept for "Previous interface"
 /// (`notice::answer`, `notice::restore`): undone, that button and its bars
 /// are back. `a_load_takes_back_every_preference_it_wrote` fails on one
@@ -147,6 +148,8 @@ loaded_fields!(
     toolbar_selection,
     show_bug_report,
     chat_thumbnails,
+    conversations_own_windows,
+    show_contacts_tab,
     toolbar_previous,
 );
 
@@ -1304,6 +1307,31 @@ mod tests {
     }
 
     #[test]
+    fn classic_workspace_chat_layout_undo_redo_respects_manual_choices() {
+        let skin = Layout::default();
+        let mut settings = Settings {
+            conversations_own_windows: true,
+            show_contacts_tab: false,
+            ..Default::default()
+        };
+        let was = settings.clone();
+        Preset::ClassicWorkspace.apply(&mut settings, &skin);
+        assert!(!settings.conversations_own_windows && settings.show_contacts_tab);
+        let load = Load::new(&was, &settings);
+        let redo = load.take_back(&mut settings);
+        assert!(settings.conversations_own_windows && !settings.show_contacts_tab);
+        redo.take_back(&mut settings);
+        assert!(!settings.conversations_own_windows && settings.show_contacts_tab);
+
+        // A subsequent manual preference change is not undone or redone.
+        settings.show_contacts_tab = false;
+        let redo = load.take_back(&mut settings);
+        assert!(settings.conversations_own_windows && !settings.show_contacts_tab);
+        redo.take_back(&mut settings);
+        assert!(!settings.conversations_own_windows && !settings.show_contacts_tab);
+    }
+
+    #[test]
     fn a_load_takes_back_every_preference_it_wrote() {
         let skin = Layout::default();
         for (from, to) in [
@@ -1314,6 +1342,8 @@ mod tests {
         ] {
             let mut settings = Settings::default();
             from.apply(&mut settings, &skin);
+            settings.conversations_own_windows = true;
+            settings.show_contacts_tab = false;
             let was = settings.clone();
             to.apply(&mut settings, &skin);
             Load::new(&was, &settings).take_back(&mut settings);
