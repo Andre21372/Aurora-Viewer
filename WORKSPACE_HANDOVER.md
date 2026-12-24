@@ -33,6 +33,32 @@ recorded below. Always re-check the live branch and CI before doing work.
 - Work from the current branch head using a fresh isolated worktree or
   compare-and-set GitHub ref update. Do not force-push.
 
+## Mandatory GitHub recording rule
+
+The user requires **every future development change to be recorded in GitHub**.
+This is a standing project instruction across chats and development rounds.
+
+- Commit and push all intentional implementation, test, workflow, design and
+  documentation changes to `feature/firestorm-ui` in reviewable commits.
+  No completed change may exist only in a chat, a local scratch workspace or
+  an unpushed commit.
+- With every development round, update this handover and the development plan
+  as appropriate. Record the change, rationale, affected files or commit,
+  validation performed, actual results (including pending or failed checks),
+  any risks or unresolved issues and the next step. Include the relevant
+  GitHub Actions run links and the implementation commit being tested.
+- When a pending validation finishes, record its actual outcome on the next
+  status/development round. Do not mark anything as successful without
+  evidence. For documentation-only updates, avoid needlessly superseding
+  active implementation CI. Keep a chronological, traceable history.
+- Verify the pushed feature-branch head and that `main` is unchanged. If
+  GitHub access or a push is blocked, report the exact blocker and clearly
+  state which changes have not been published; do not claim completion.
+- Preserve the existing no-secrets, no-grid, no-account-data, no-force-push
+  and no-automatic-merge/release boundaries. Record relevant decisions and
+  findings in text; do not store secrets, private data, or the omitted
+  concept image.
+
 ## Reference survey and licensing
 
 The source survey and licence notes are in the development plan. Aurora is
