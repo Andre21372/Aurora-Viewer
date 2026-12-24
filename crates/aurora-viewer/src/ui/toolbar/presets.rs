@@ -18,7 +18,7 @@ use std::sync::LazyLock;
 use super::ToolbarSettings;
 use crate::{settings::Settings, ui::skin::Layout};
 
-// The built-in interfaces are the human's saved layouts (2026-11-26), in the
+// The four upstream interfaces are the human's saved layouts (2026-11-26), in the
 // interface notecard format, validated by the preset and profile tests. Keep
 // captions live through the catalogue, rather than freezing an export's
 // locale. The Aurora Builder interface is gone with them.
@@ -27,6 +27,10 @@ static OLD_SCHOOL: LazyLock<ToolbarSettings> = LazyLock::new(|| bundled(include_
 static PHOTOGRAPHER: LazyLock<ToolbarSettings> =
     LazyLock::new(|| bundled(include_str!("../../../assets/toolbar/aurora-photographer.json")));
 static LEGACY: LazyLock<ToolbarSettings> = LazyLock::new(|| bundled(include_str!("../../../assets/toolbar/legacy.json")));
+// An optional downstream workspace: an original arrangement of native Aurora
+// commands, with a bottom-first workflow and no pre-placed side bars.
+static CLASSIC_WORKSPACE: LazyLock<ToolbarSettings> =
+    LazyLock::new(|| bundled(include_str!("../../../assets/toolbar/classic-workspace.json")));
 
 fn bundled(text: &str) -> ToolbarSettings {
     let mut toolbar = super::profile::read(text)
@@ -43,10 +47,16 @@ pub enum Preset {
     OldSchool,
     Photographer,
     Legacy,
+    ClassicWorkspace,
 }
 
 impl Preset {
-    pub const ALL: [Self; 4] = [Self::Light, Self::OldSchool, Self::Photographer, Self::Legacy];
+    pub const ALL: [Self; 5] = [Self::Light, Self::OldSchool, Self::Photographer, Self::Legacy, Self::ClassicWorkspace];
+
+    /// The bar base also belongs to the saved selection and portable profile.
+    pub fn uses_islands(self) -> bool {
+        !matches!(self, Self::Legacy | Self::ClassicWorkspace)
+    }
 
     pub fn label(self) -> &'static str {
         aurora_i18n::text(match self {
@@ -54,6 +64,8 @@ impl Preset {
             Self::OldSchool => "toolbar-preset-old-school",
             Self::Photographer => "toolbar-preset-photographer",
             Self::Legacy => "toolbar-preset-legacy",
+            // Reuse the workspace label already translated in all bundled locales.
+            Self::ClassicWorkspace => "ui-options-aurora-workspace-classic-only",
         })
     }
 
@@ -65,6 +77,7 @@ impl Preset {
             Self::OldSchool => "old_school",
             Self::Photographer => "photographer",
             Self::Legacy => "legacy",
+            Self::ClassicWorkspace => "classic_workspace",
         }
     }
 
@@ -78,6 +91,7 @@ impl Preset {
             Self::OldSchool => "layout-align-bottom-filled",
             Self::Photographer => "camera-filled",
             Self::Legacy => "layout-grid-filled",
+            Self::ClassicWorkspace => "layout-bottombar-filled",
         }
     }
 
@@ -88,26 +102,35 @@ impl Preset {
             Self::OldSchool => OLD_SCHOOL.clone(),
             Self::Photographer => PHOTOGRAPHER.clone(),
             Self::Legacy => LEGACY.clone(),
+            Self::ClassicWorkspace => CLASSIC_WORKSPACE.clone(),
+        }
+    }
+
+    /// The four original presets retain their full-look behavior. The optional
+    /// workspace changes window layouts only; it must not change world effects,
+    /// movement, graphics or privacy choices.
+    fn apply_look(self, settings: &mut Settings) {
+        use crate::ui::options::{Look, set_look, set_workspace};
+        let look = if self.uses_islands() { Look::Aurora } else { Look::Legacy };
+        if self == Self::ClassicWorkspace {
+            set_workspace(settings, look);
+        } else {
+            set_look(settings, look);
         }
     }
 
     /// The interface lock never stops a change of interface (human request,
     /// 2026-11-26): the new one keeps it (`keep_interface_choices`).
     pub fn apply(self, settings: &mut Settings, skin: &Layout) -> bool {
-        crate::ui::options::set_look(
-            settings,
-            if self == Self::Legacy {
-                crate::ui::options::Look::Legacy
-            } else {
-                crate::ui::options::Look::Aurora
-            },
-        );
+        self.apply_look(settings);
         let mut toolbar = self.layout(skin);
         toolbar.keep_interface_choices(settings.toolbar.as_ref());
         settings.toolbar = Some(toolbar);
         settings.toolbar_selection = Some(super::selection::Selection::builtin(self, skin));
-        settings.show_bug_report = true;
-        settings.chat_thumbnails = crate::settings::ChatThumbnails::TopRight;
+        if self != Self::ClassicWorkspace {
+            settings.show_bug_report = true;
+            settings.chat_thumbnails = crate::settings::ChatThumbnails::TopRight;
+        }
         true
     }
 }
@@ -153,22 +176,30 @@ mod tests {
             let mut settings = Settings {
                 draw_distance: 222.0,
                 language: "ja".into(),
+                chat_thumbnails: ChatThumbnails::Off,
+                show_bug_report: false,
                 ..Default::default()
             };
             assert!(preset.apply(&mut settings, &Layout::default()));
-            assert_eq!(settings.classic_bars, preset == Preset::Legacy);
-            assert_eq!(settings.classic_inventory, preset == Preset::Legacy);
+            assert_eq!(settings.classic_bars, !preset.uses_islands());
+            assert_eq!(settings.classic_inventory, !preset.uses_islands());
             assert_eq!(
                 settings.chat_style,
-                if preset == Preset::Legacy {
-                    ChatStyle::Legacy
-                } else {
+                if preset.uses_islands() {
                     ChatStyle::Aurora
+                } else {
+                    ChatStyle::Legacy
                 }
             );
             assert_eq!(settings.draw_distance, 222.0);
             assert_eq!(settings.language, "ja");
-            assert_eq!(settings.chat_thumbnails, ChatThumbnails::TopRight);
+            if preset == Preset::ClassicWorkspace {
+                assert_eq!(settings.chat_thumbnails, ChatThumbnails::Off);
+                assert!(!settings.show_bug_report);
+            } else {
+                assert_eq!(settings.chat_thumbnails, ChatThumbnails::TopRight);
+                assert!(settings.show_bug_report);
+            }
             let toolbar = settings.toolbar.as_ref().expect("preset layout");
             // every interface reaches the others through its Interfaces block
             assert!(toolbar.drawers.contains_key(drawers::INTERFACES), "{preset:?}");
@@ -239,9 +270,9 @@ mod tests {
         }
     }
 
-    /// The built-in interfaces are the human's saved layouts (2026-11-26),
-    /// each on its own base, the personal interfaces of whoever saved them
-    /// left out; the Aurora Builder interface is gone.
+    /// The four original interfaces are the human's saved layouts (2026-11-26)
+    /// on their own base, with personal interfaces left out. The separate
+    /// downstream Classic Workspace is added last; Aurora Builder stays removed.
     #[test]
     fn the_built_in_interfaces_are_the_bundled_saved_layouts() {
         let files = [
@@ -252,11 +283,15 @@ mod tests {
                 include_str!("../../../assets/toolbar/aurora-photographer.json"),
             ),
             (Preset::Legacy, include_str!("../../../assets/toolbar/legacy.json")),
+            (
+                Preset::ClassicWorkspace,
+                include_str!("../../../assets/toolbar/classic-workspace.json"),
+            ),
         ];
         assert_eq!(files.map(|(preset, _)| preset), Preset::ALL);
         for (preset, text) in files {
             let saved = profile::read(text).expect("a valid interface");
-            assert_eq!(saved.base, profile::Base::from_islands(preset != Preset::Legacy), "{preset:?}");
+            assert_eq!(saved.base, profile::Base::from_islands(preset.uses_islands()), "{preset:?}");
             assert!(saved.toolbar.hidden_interfaces.is_empty(), "{preset:?}");
             assert!(!saved.toolbar.locked, "{preset:?}");
             assert_eq!(preset.layout(&Layout::default()), bundled(text), "{preset:?}");
@@ -281,6 +316,55 @@ mod tests {
             );
         }
         assert!(catalogue::find("texture_library").is_some_and(|command| command.ready));
+    }
+
+    #[test]
+    fn classic_workspace_keeps_world_and_personal_preferences() {
+        let skin = Layout::default();
+        let mut settings = Settings {
+            language: "ja".into(),
+            draw_distance: 222.0,
+            predict_own_motion: true,
+            colored_sky_ambient: true,
+            synchronize_animations: true,
+            chat_show_usernames: true,
+            chat_thumbnails: ChatThumbnails::Off,
+            show_bug_report: false,
+            toolbar: Some(ToolbarSettings {
+                locked: true,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        settings.water_effects.enabled = true;
+        let preset = Preset::ClassicWorkspace;
+        assert!(preset.apply(&mut settings, &skin));
+        assert!(settings.classic_bars && settings.classic_inventory && settings.classic_controls);
+        assert!(settings.predict_own_motion && settings.colored_sky_ambient && settings.synchronize_animations);
+        assert!(settings.water_effects.enabled && settings.chat_show_usernames);
+        assert!(!settings.show_bug_report);
+        assert_eq!(settings.chat_thumbnails, ChatThumbnails::Off);
+        assert_eq!(settings.language, "ja");
+        assert_eq!(settings.draw_distance, 222.0);
+        let toolbar = settings.toolbar.as_ref().expect("workspace layout");
+        assert!(toolbar.locked);
+        assert!(toolbar.left.is_empty() && toolbar.right.is_empty());
+        for command in [
+            "conversations",
+            "inventory",
+            "worldmap",
+            "view",
+            "quickprefs",
+            "preferences",
+            drawers::INTERFACES,
+        ] {
+            assert!(toolbar.placed(command, &skin), "{command}");
+            assert!(catalogue::find(command).is_some_and(|command| command.ready), "{command}");
+        }
+        let saved: Settings = serde_json::from_str(&serde_json::to_string(&settings).expect("save")).expect("restart");
+        assert_eq!(saved.toolbar, settings.toolbar);
+        assert_eq!(saved.toolbar_selection, settings.toolbar_selection);
+        assert_eq!(Preset::from_key("classic_workspace"), Some(preset));
     }
 
     #[test]

@@ -1306,7 +1306,12 @@ mod tests {
     #[test]
     fn a_load_takes_back_every_preference_it_wrote() {
         let skin = Layout::default();
-        for (from, to) in [(Preset::Light, Preset::Legacy), (Preset::Legacy, Preset::Light)] {
+        for (from, to) in [
+            (Preset::Light, Preset::Legacy),
+            (Preset::Legacy, Preset::Light),
+            (Preset::Light, Preset::ClassicWorkspace),
+            (Preset::ClassicWorkspace, Preset::Light),
+        ] {
             let mut settings = Settings::default();
             from.apply(&mut settings, &skin);
             let was = settings.clone();

@@ -37,7 +37,7 @@ pub use phototools::{PhotoLayer, PhotoState, Section as PhotoSection};
 mod saved_graphics;
 mod scale;
 
-pub(crate) use pages::aurora::{Look, set_all as set_look};
+pub(crate) use pages::aurora::{Look, set_all as set_look, set_workspace};
 pub(crate) use pages::graphics::dlss_update_line;
 pub use pages::privacy;
 pub(crate) use pages::sound::{ear_choice, noise_choice};

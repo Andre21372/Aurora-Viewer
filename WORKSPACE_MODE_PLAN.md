@@ -135,3 +135,35 @@ Promote Dutch to the 18th bundled variant only after completing the
 catalogue, validating all keys and Fluent variables, checking dates,
 numbers and plurals, and performing a human language and offline UI
 review. Preserve the existing language selection and all other profiles.
+
+## Navigation milestone: optional Classic Workspace
+
+The fifth built-in interface is appended to the existing preset list. It
+keeps Aurora's own icons and native command handlers, exposes existing
+readable top menu groups and groups day-to-day bottom toolbar commands
+for chat, inventory, navigation, camera and building. It uses the classic
+bar base but does not activate the existing full-look switch; graphics,
+movement, world effects, chat-thumbnail choice and other unrelated
+preferences remain untouched. Existing presets and their original
+behavior stay intact. The user can choose a different preset, customize
+the bars, or undo the selection using Aurora's existing interface editor.
+
+The new profile has no pre-placed side bars, while the editor still offers
+them; see the upstream classic side-bar issue #7004 for the reason to
+validate them separately. No upstream work is modified.
+
+The profile uses a stable persisted key `classic_workspace`, a native
+bundled profile, selectable manually in the existing offline demo. Its
+label reuses the already translated workspace message, which the existing
+coverage test checks in all 17 bundled language variants. The Dutch preview is deferred at the
+user's direction; new UI development continues with the existing bundled
+languages. Existing Dutch entries remain available in the importable
+preview, but new features are not required to translate to Dutch yet.
+
+No changes are made to inventory/notecard import or export, account storage,
+or the grid. The interface uses the existing profile chooser and its undo.
+
+The earlier workspace-only switch has passed formatting and Clippy on the
+Windows runner. Its focused and full tests must still pass; the new
+profile requires a fresh complete CI run, plus visual checks in offline
+demo mode at narrow and wide sizes before human validation.
