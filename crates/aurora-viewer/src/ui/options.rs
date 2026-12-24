@@ -3141,6 +3141,32 @@ fn page_area(
             });
         }
     });
+    if !searching && !modified_view && page == Page::Aurora {
+        ui.horizontal_wrapped(|ui| {
+            use super::widgets::{ActionKind, action_button};
+            let size = Vec2::new(0.0, 28.0);
+            for (look, icon, label) in [
+                (
+                    pages::aurora::Look::Legacy,
+                    "history",
+                    aurora_i18n::tr!("ui-options-aurora-workspace-classic-only"),
+                ),
+                (
+                    pages::aurora::Look::Aurora,
+                    "sparkles-filled",
+                    aurora_i18n::tr!("ui-options-aurora-workspace-modern-only"),
+                ),
+            ] {
+                if action_button(ui, p, icon, label, ActionKind::Flat, size)
+                    .on_hover_text(aurora_i18n::tr!("ui-options-aurora-workspace-only-help"))
+                    .clicked()
+                {
+                    pages::aurora::set_workspace(s, look);
+                    r.changed = true;
+                }
+            }
+        });
+    }
     ui.add_space(10.0);
     if !searching && !modified_view && tabs.len() > 1 {
         let labels: Vec<(&str, bool)> = tabs.iter().map(|t| (*t, true)).collect();

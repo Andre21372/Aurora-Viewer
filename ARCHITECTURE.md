@@ -1,5 +1,11 @@
 # Aurora Viewer architecture
 
+`ui/options/pages/aurora.rs` separates workspace layout changes from the full
+Aurora/Legacy look changes. The Preferences Aurora page offers workspace-only
+switches that reuse the same window and bar layout assignments without changing
+world effects, animation timing, rendering options, chat name display or toolbar
+command placements. The old full-look switches retain their original effects.
+
 `ui/toolbar/native_context.rs` scopes native toolbar widgets while their context
 menus render. The shared menu popup appends one final Customize interface entry
 inside that scope; ordinary world/window menus do not acquire it. A queued target

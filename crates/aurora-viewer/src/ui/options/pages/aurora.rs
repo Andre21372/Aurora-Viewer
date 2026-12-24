@@ -33,13 +33,35 @@ pub fn set_all(s: &mut Settings, look: Look) {
 
 fn write_all(s: &mut Settings, look: Look) {
     let aurora = look == Look::Aurora;
-    s.chat_style = if aurora { ChatStyle::Aurora } else { ChatStyle::Legacy };
+    write_workspace(s, look);
     s.classic_name_tags = !aurora;
     s.lookat.style = if aurora { Style::Aurora } else { Style::Legacy };
     s.beams.style = if aurora { BeamStyle::Aurora } else { BeamStyle::Legacy };
     if !aurora {
         s.lookat.aim = Aim::Direction;
     }
+    // Preferences › Chat's usernames: Firestorm's chat headers name them
+    // (FSChatHistoryHeader, fschathistory.cpp), the Aurora look leaves the
+    // display name alone (the human's decision of 2026-12-03)
+    s.chat_show_usernames = !aurora;
+    s.classic_rez_effect = !aurora;
+    if !aurora {
+        s.predict_own_motion = false;
+        s.water_effects.enabled = false;
+        s.colored_sky_ambient = false;
+    }
+    s.synchronize_animations = aurora;
+}
+
+/// Change the local workspace layout without changing the existing toolbar
+/// commands, avatar/world effects, rendering or privacy preferences.
+pub fn set_workspace(s: &mut Settings, look: Look) {
+    s.choose(|s| write_workspace(s, look));
+}
+
+fn write_workspace(s: &mut Settings, look: Look) {
+    let aurora = look == Look::Aurora;
+    s.chat_style = if aurora { ChatStyle::Aurora } else { ChatStyle::Legacy };
     s.notifications_style = if aurora {
         NotificationsStyle::Aurora
     } else {
@@ -71,18 +93,7 @@ fn write_all(s: &mut Settings, look: Look) {
     s.classic_controls = !aurora;
     s.classic_restart_alert = !aurora;
     s.classic_chat_lines = !aurora;
-    // Preferences › Chat's usernames: Firestorm's chat headers name them
-    // (FSChatHistoryHeader, fschathistory.cpp), the Aurora look leaves the
-    // display name alone (the human's decision of 2026-12-03)
-    s.chat_show_usernames = !aurora;
-    s.classic_rez_effect = !aurora;
     s.classic_hover_tips = !aurora;
-    if !aurora {
-        s.predict_own_motion = false;
-        s.water_effects.enabled = false;
-        s.colored_sky_ambient = false;
-    }
-    s.synchronize_animations = aurora;
 }
 
 /// The aurora gradient at `t` (0 at its start, 1 at its end): the brand's
@@ -549,6 +560,61 @@ pub fn page(cx: &mut Cx, tab: usize) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn workspace_presets_change_only_workspace_fields() {
+        let mut s = Settings {
+            draw_distance: 222.0,
+            language: "ja".into(),
+            predict_own_motion: true,
+            colored_sky_ambient: true,
+            synchronize_animations: true,
+            sort_received_items: true,
+            chat_show_usernames: true,
+            classic_name_tags: false,
+            toolbar: Some(Default::default()),
+            ..Settings::default()
+        };
+        s.water_effects.enabled = true;
+        let original = serde_json::to_value(&s).expect("settings serialize");
+        for look in [Look::Legacy, Look::Aurora, Look::Legacy] {
+            set_workspace(&mut s, look);
+            let classic = look == Look::Legacy;
+            assert_eq!(s.chat_style == ChatStyle::Legacy, classic);
+            assert_eq!(s.notifications_style == NotificationsStyle::Legacy, classic);
+            assert_eq!(s.world_map_style == WorldMapStyle::Legacy, classic);
+            assert_eq!(s.photo_window == PhotoWindowStyle::Legacy, classic);
+            assert_eq!(s.destinations_style == DestinationsStyle::Legacy, classic);
+            for flag in [
+                s.classic_bars,
+                s.classic_people,
+                s.classic_profiles,
+                s.classic_about_land,
+                s.classic_search,
+                s.classic_region_estate,
+                s.classic_inventory,
+                s.classic_outfit_gallery,
+                s.build.legacy_window,
+                s.classic_places,
+                s.classic_pay_window,
+                s.legacy_money_tracker,
+                s.classic_controls,
+                s.classic_restart_alert,
+                s.classic_chat_lines,
+                s.classic_hover_tips,
+            ] {
+                assert_eq!(flag, classic);
+            }
+            let actual = serde_json::to_value(&s).expect("settings serialize");
+            for key in ["draw_distance", "language", "toolbar", "toolbar_selection", "lookat", "beams", "water_effects"] {
+                assert_eq!(actual[key], original[key], "{key}");
+            }
+            assert!(s.predict_own_motion && s.colored_sky_ambient && s.synchronize_animations);
+            assert!(s.sort_received_items && s.chat_show_usernames);
+            assert!(!s.classic_name_tags);
+            assert_eq!(s.classic_rez_effect, Settings::default().classic_rez_effect);
+        }
+    }
 
     #[test]
     fn received_filing_stays_opt_in_when_the_looks_change() {
