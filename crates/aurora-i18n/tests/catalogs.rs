@@ -93,6 +93,112 @@ fn bundled_catalogs_use_english_keys_and_variables() {
     }
 }
 
+// Downstream Classic Workspace's shared and new labels must be translated in
+// every bundled language. Regional English inherits canonical English (AU also
+// inherits UK), exactly as the production lookup does.
+const CLASSIC_WORKSPACE_MESSAGES: &[&str] = &[
+    "toolbar-block-chat",
+    "common-conversations",
+    "common-people",
+    "ui-skin-speak",
+    "common-inventory",
+    "common-appearance",
+    "ao-title",
+    "search-title",
+    "common-places",
+    "common-mini-map",
+    "common-world-map",
+    "controls-camera-title",
+    "photo-title",
+    "controls-movement-title",
+    "toolbar-command-build-tool-edit",
+    "toolbar-command-quickprefs",
+    "common-preferences",
+    "ui-bars-aurora-menu",
+    "bug-title",
+    "toolbar-interfaces",
+    "common-me",
+    "ui-bars-communicate",
+    "common-world",
+    "common-build",
+    "common-contents",
+    "common-help",
+    "toolbar-block-navigation",
+    "toolbar-block-status",
+    "toolbar-block-balance",
+    "toolbar-block-clock",
+    "toolbar-block-media",
+    "toolbar-block-music",
+    "toolbar-block-volume",
+    "toolbar-block-notifications",
+    "toolbar-import-textures",
+    "toolbar-import-animations",
+    "toolbar-import-sounds",
+    "toolbar-import-materials",
+    "toolbar-import-meshes",
+    "toolbar-import-advanced",
+    "toolbar-import-local",
+    "toolbar-import-settings",
+    "toolbar-preset-light",
+    "toolbar-preset-old-school",
+    "toolbar-preset-photographer",
+    "toolbar-preset-legacy",
+    "toolbar-interface-edit",
+    "ui-options-aurora-workspace-classic-only",
+    "ui-options-aurora-workspace-modern-only",
+    "ui-options-aurora-workspace-only-help",
+];
+
+#[test]
+fn classic_workspace_messages_exist_in_every_bundled_language() {
+    for &(code, source) in SOURCES {
+        let resource = fluent_syntax::parser::parse(source).expect("Fluent syntax");
+        let messages: BTreeSet<_> = resource
+            .body
+            .iter()
+            .filter_map(|entry| match entry {
+                ast::Entry::Message(message) => Some(message.id.name),
+                _ => None,
+            })
+            .collect();
+        for &key in CLASSIC_WORKSPACE_MESSAGES {
+            if !matches!(code, "en-GB" | "en-AU") {
+                assert!(messages.contains(key), "{code}/{key}: missing workspace translation");
+            }
+            let value = aurora_i18n::text_in(code, key);
+            assert!(!value.is_empty() && value != key, "{code}/{key}: unresolved workspace message");
+        }
+    }
+    for code in ["en-GB", "en-AU"] {
+        assert_eq!(aurora_i18n::text_in(code, "toolbar-interface-edit"), "Customise interface");
+    }
+}
+
+#[test]
+fn dutch_preview_has_valid_workspace_messages_and_canonical_variables() {
+    let messages = |source: &'static str| {
+        let resource = fluent_syntax::parser::parse(source).expect("Fluent syntax");
+        let mut keys = BTreeMap::new();
+        for entry in resource.body {
+            if let ast::Entry::Message(message) = entry {
+                let mut variables = BTreeSet::new();
+                pattern(message.value.as_ref().expect("message value"), &mut variables);
+                assert!(keys.insert(message.id.name, variables).is_none());
+            }
+        }
+        keys
+    };
+    let (_, english) = SOURCES.iter().find(|&&(code, _)| code == "en").expect("English fallback");
+    let english = messages(english);
+    let dutch = messages(include_str!("../../../docs/translations/nl.ftl"));
+    for &key in CLASSIC_WORKSPACE_MESSAGES {
+        assert!(dutch.contains_key(key), "nl/{key}: missing preview translation");
+    }
+    for (key, variables) in &dutch {
+        assert_eq!(Some(variables), english.get(key), "nl/{key}: unknown key or different variables");
+    }
+}
+
 #[test]
 fn advertised_names_match_fluent_catalogs() {
     for (code, name) in aurora_i18n::available_languages() {

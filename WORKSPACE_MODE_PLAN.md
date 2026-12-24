@@ -101,3 +101,37 @@ failure into a pass. The initial successful run populates the cache.
 Later source-only changes can restore it while the Rust toolchain and
 dependency manifests stay the same. A push queues behind an active
 validation instead of cancelling it, so that the active run can finish.
+
+## Language acceptance
+
+The Classic Workspace must keep the viewer's selected language and make
+every new or reused label in its navigation, workspace controls, and
+profile chooser available in each bundled language. The downstream fork
+maintains these messages in all 17 standard locale variants, including
+the regional English inheritance rules; this is a stricter requirement
+than the upstream community-catalogue release cadence.
+
+The initial coverage set contains 50 messages used by the workspace
+controls and planned compact profile. Each of the 12 community catalogues
+received its 27 missing messages (324 additions). The Rust catalogue test
+checks this set in each non-regional catalogue and checks regional English
+resolution. Any future workspace feature must extend the coverage set
+and translate its new messages in the same commit.
+
+This does not claim that every existing, unrelated viewer window is fully
+translated: inherited community catalogues still have gaps. Audit the
+remaining workspace screens and dialogs as they enter the test matrix.
+
+### Dutch (nl)
+
+The optional preview at `docs/translations/nl.ftl` contains 68 messages,
+including the 50 workspace messages, language-file controls, date
+formats and number separators. It can be imported with Aurora's existing
+language-file picker (Preferences > Language and updates), with unmatched
+messages falling back to English. It is intentionally outside
+`crates/aurora-i18n/locales/` and is not yet a bundled language.
+
+Promote Dutch to the 18th bundled variant only after completing the
+catalogue, validating all keys and Fluent variables, checking dates,
+numbers and plurals, and performing a human language and offline UI
+review. Preserve the existing language selection and all other profiles.
