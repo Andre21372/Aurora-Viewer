@@ -606,7 +606,15 @@ mod tests {
                 assert_eq!(flag, classic);
             }
             let actual = serde_json::to_value(&s).expect("settings serialize");
-            for key in ["draw_distance", "language", "toolbar", "toolbar_selection", "lookat", "beams", "water_effects"] {
+            for key in [
+                "draw_distance",
+                "language",
+                "toolbar",
+                "toolbar_selection",
+                "lookat",
+                "beams",
+                "water_effects",
+            ] {
                 assert_eq!(actual[key], original[key], "{key}");
             }
             assert!(s.predict_own_motion && s.colored_sky_ambient && s.synchronize_animations);
