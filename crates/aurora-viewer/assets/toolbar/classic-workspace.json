@@ -330,7 +330,29 @@
         "alt": false
       }
     },
-    "menu_layout": {},
+    "menu_layout": {
+      "menu:common-me": [
+        "menu:common-me/ui-bars-appearance",
+        "menu:common-me/ui-bars-profile",
+        "menu:common-me/ui-bars-preferences"
+      ],
+      "menu:ui-bars-communicate": [
+        "menu:ui-bars-communicate/common-conversations",
+        "menu:ui-bars-communicate/defaultchatbar",
+        "menu:ui-bars-communicate/common-contacts",
+        "menu:ui-bars-communicate/entry-users",
+        "menu:ui-bars-communicate/entry-radar-filled",
+        "menu:ui-bars-communicate/entry-users-group",
+        "menu:ui-bars-communicate/gesture-title"
+      ],
+      "menu:common-world": [
+        "menu:common-world/common-world-map",
+        "menu:common-world/common-mini-map",
+        "menu:common-world/common-places",
+        "menu:common-world/common-teleport-history",
+        "menu:common-world/search-title"
+      ]
+    },
     "address_visible": null,
     "composed": true,
     "chat_composed": true,

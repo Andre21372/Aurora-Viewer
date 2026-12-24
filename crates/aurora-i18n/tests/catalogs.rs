@@ -149,6 +149,20 @@ const CLASSIC_WORKSPACE_MESSAGES: &[&str] = &[
     "ui-options-aurora-workspace-only-help",
 ];
 
+// Additional existing labels surfaced by the native menu priorities.
+const CLASSIC_WORKSPACE_MENU_MESSAGES: &[&str] = &[
+    "ui-bars-appearance",
+    "ui-bars-profile",
+    "ui-bars-preferences",
+    "toolbar-command-chat-bar",
+    "common-contacts",
+    "common-friends",
+    "common-nearby-people",
+    "common-groups",
+    "gesture-title",
+    "common-teleport-history",
+];
+
 #[test]
 fn classic_workspace_messages_exist_in_every_bundled_language() {
     for &(code, source) in SOURCES {
@@ -161,7 +175,7 @@ fn classic_workspace_messages_exist_in_every_bundled_language() {
                 _ => None,
             })
             .collect();
-        for &key in CLASSIC_WORKSPACE_MESSAGES {
+        for &key in CLASSIC_WORKSPACE_MESSAGES.iter().chain(CLASSIC_WORKSPACE_MENU_MESSAGES) {
             if !matches!(code, "en-GB" | "en-AU") {
                 assert!(messages.contains(key), "{code}/{key}: missing workspace translation");
             }

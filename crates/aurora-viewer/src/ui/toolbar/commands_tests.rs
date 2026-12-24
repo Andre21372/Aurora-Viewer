@@ -6289,3 +6289,43 @@ fn undo_keeps_the_lock_and_takes_back_bars_replaced_while_editing() {
     assert_eq!(bench.settings.left, after.left, "redone");
     assert_eq!(bench.settings.locked, !before.locked, "the lock still stays");
 }
+
+#[test]
+fn classic_workspace_prioritizes_its_own_native_menu_entries() {
+    let settings = presets::Preset::ClassicWorkspace.layout(&Layout::default());
+    let mut bench = Bench {
+        settings: settings.clone(),
+        native_top: true,
+        menu_open: false,
+        classic: true,
+        screen: Vec2::new(1920.0, 1080.0),
+        ..Default::default()
+    };
+    bench.frame(Vec::new());
+    let catalogue = commands::catalogue(&bench.ctx);
+    let unchanged = std::collections::BTreeMap::new();
+    assert_eq!(settings.menu_layout.len(), 3);
+    for (parent, priority) in &settings.menu_layout {
+        assert!(settings.top.iter().any(|button| &button.command == parent));
+        assert!(catalogue.find(parent).is_some_and(|entry| entry.group));
+        let original = catalogue.children(parent, &unchanged);
+        let reordered = catalogue.children(parent, &settings.menu_layout);
+        assert_eq!(reordered.len(), original.len(), "{parent}");
+        for id in priority {
+            let entry = catalogue.find(id).expect("native menu row");
+            assert_eq!(entry.parent.as_str(), parent.as_str());
+            assert!(!entry.group && !entry.info && !entry.separator);
+            assert!(catalogue.can_place(id, parent, &unchanged));
+        }
+        let mut expected: Vec<_> = priority.iter().map(String::as_str).collect();
+        expected.extend(
+            original
+                .iter()
+                .filter(|entry| !priority.contains(&entry.button.command))
+                .map(|entry| entry.button.command.as_str()),
+        );
+        let actual: Vec<_> = reordered.iter().map(|entry| entry.button.command.as_str()).collect();
+        assert_eq!(actual, expected, "{parent}");
+    }
+    assert!(matches!(bench.action, bars::BarAction::None));
+}

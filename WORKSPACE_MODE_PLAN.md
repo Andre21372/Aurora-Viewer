@@ -167,3 +167,21 @@ The earlier workspace-only switch has passed formatting and Clippy on the
 Windows runner. Its focused and full tests must still pass; the new
 profile requires a fresh complete CI run, plus visual checks in offline
 demo mode at narrow and wide sizes before human validation.
+
+### Native menu priorities
+
+The optional Classic Workspace now prioritizes 15 existing leaf commands in
+three of Aurora's native menu groups (Me, Communicate and World). Appearance,
+profile, preferences, conversations, chat bar, contacts, friends, nearby
+people, groups, gestures, maps, places, teleport history and search are easier
+to reach. All other rows retain their native relative order. No commands are
+moved between groups and no action handlers, keyboard shortcuts, access
+checks or settings of the four original profiles are changed.
+
+The offline egui menu test collects the real native catalogue and checks that
+each priority is a valid leaf in its original group, that every row is
+preserved, and that no action runs when applying the ordering. The bundled
+language test now covers 60 existing labels across all 17 language variants
+(including inherited regional English); no catalogue edits or additional
+Dutch preview translations are required. The Windows CI and offline visual
+validation are still required.
