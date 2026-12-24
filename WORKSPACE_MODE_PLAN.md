@@ -207,3 +207,11 @@ headless chat frames at two window sizes, including preservation of an
 already detached conversation and its unsent draft. Existing Chat options
 labels and hints extend the bundled language test to 64 messages (1,088
 language/message combinations); Dutch preview translations remain deferred.
+
+## Continuation and handover
+
+See [WORKSPACE_HANDOVER.md](WORKSPACE_HANDOVER.md) for the consolidated
+implementation history, current CI evidence, remaining UI work, user
+priorities and the exact resume procedure. Update it after each development
+batch. The concept image is not stored; the intended interface is described
+in text in the handover.
