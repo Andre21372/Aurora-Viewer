@@ -12,7 +12,8 @@ permissions:
 
 concurrency:
   group: classic-workspace-validation-${{ github.ref }}
-  cancel-in-progress: true
+  # Let a running validation finish; the newest pending push waits for it.
+  cancel-in-progress: false
 
 env:
   CARGO_TERM_COLOR: always
@@ -37,6 +38,16 @@ jobs:
           rustc --version
           cargo --version
 
+      # Reuse Aurora's existing, pinned restore/save actions. This fork has
+      # its own cache family, distinct from upstream's lint and test caches.
+      - name: Restore Rust dependency cache
+        id: rust-cache
+        continue-on-error: true
+        timeout-minutes: 10
+        uses: ./.github/actions/rust-cache
+        with:
+          name: classic-workspace-ci
+
       - name: Check formatting
         run: cargo fmt --all -- --check
 
@@ -48,3 +59,13 @@ jobs:
 
       - name: Run all workspace regression tests
         run: cargo test --profile ci --workspace --locked
+
+      # The save action strips this workspace's outputs before archiving.
+      # Do this after ALL tests; cache only a successful build, not a failure.
+      - name: Save Rust dependency cache
+        if: success() && steps.rust-cache.outputs.cache-hit != 'true' && steps.rust-cache.outputs.key != ''
+        continue-on-error: true
+        timeout-minutes: 10
+        uses: ./.github/actions/rust-cache/save
+        with:
+          key: ${{ steps.rust-cache.outputs.key }}

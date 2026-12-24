@@ -83,3 +83,21 @@ The fork must have Actions enabled for the workflow to run. Inspect the
 actual workflow run and its logs before recording any test as successful.
 A green run still requires offline demo screenshots and human validation
 before a pull request.
+
+### Dependency caching
+
+The fork reuses Aurora's existing Rust cache composite actions with the
+dedicated family `classic-workspace-ci`. The cache holds Cargo registry
+and Git dependency data and compiled third-party dependencies. Its key
+includes the runner OS, architecture, exact compiler version and manifest
+hash, including `Cargo.lock`. Workspace outputs are removed by the
+upstream save helper; the viewer's own code still builds and all checks
+still run on a cache hit.
+
+Restore happens after toolchain installation; save runs only after a
+successful regression test on a cache miss. Cache operations are
+best-effort and capped at ten minutes per step: they cannot turn a test
+failure into a pass. The initial successful run populates the cache.
+Later source-only changes can restore it while the Rust toolchain and
+dependency manifests stay the same. A push queues behind an active
+validation instead of cancelling it, so that the active run can finish.
